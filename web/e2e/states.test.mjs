@@ -498,7 +498,10 @@ test("bookmark toggle marks the page, survives reload, appears on the shelf and 
     assert.equal(await page.locator(".marks-shelf li").count(), 1);
     await page.locator(".marks-shelf a").click();
     await waitReader(page, DN1_NEW);
-    assert.equal(await page.locator(".mark-toggle").getAttribute("aria-pressed"), "true");
+    await page.waitForFunction(() => {
+      const button = document.querySelector(".mark-toggle");
+      return button && !button.disabled && button.getAttribute("aria-pressed") === "true";
+    });
     assert.equal(await page.evaluate(() => window.__noReload), 1);
     assertNoPageErrors(errors);
   } finally {
