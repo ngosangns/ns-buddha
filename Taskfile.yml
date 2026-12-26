@@ -93,11 +93,23 @@ tasks:
       - node bots/run-bot.mjs --role gate
 
   formal:
-    desc: Navigation property tests and TLA+ models
+    desc: Property tests, TLA+ models and build-script tests
     deps: [web:install, web:data]
     cmds:
+      - python3 scripts/test_build_web.py
       - bash formal/run-tests.sh
       - bash formal/run-specs.sh
+
+  check:
+    desc: Quick test set (coverage, build script, formal properties, TLA+, e2e when Chrome is present)
+    deps: [web:install]
+    cmds:
+      - bash scripts/check.sh
+
+  hooks:install:
+    desc: Install the committed pre-push hook for this clone
+    cmds:
+      - git config core.hooksPath .githooks
 
   uat:
     desc: UAT on the local build (run task web first)

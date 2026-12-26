@@ -7,3 +7,8 @@ web/dist/
 web/node_modules/
 web/public/data/
 .wrangler/
+web/.test-cache/
+web/.coverage-tmp/
+web/coverage/
+__pycache__/
+*.pyc

@@ -19,7 +19,8 @@ const STEPS = {
   data: { dir: "web", cmd: ["python3", "../scripts/build-web.py"], about: "compile Typst into web/public/data" },
   build: { dir: "web", cmd: ["npm", "run", "build"], about: "type check, bundle, prerender" },
   integrity: { dir: "web", cmd: ["node", "--test", "test/data-integrity.test.mjs"], about: "content files and catalog" },
-  unit: { dir: "web", cmd: ["npm", "test"], about: "mapping, SEO and integrity tests" },
+  unit: { dir: "web", cmd: ["npm", "test"], about: "logic coverage, mapping, SEO and integrity tests" },
+  python: { dir: ".", cmd: ["python3", "scripts/test_build_web.py"], about: "build script unit/property tests" },
   e2e: { dir: "web", cmd: ["npm", "run", "test:e2e"], about: "browser tests on the built site" },
   invariants: { dir: "formal", cmd: ["bash", "run-tests.sh"], about: "navigation property tests" },
   specs: { dir: "formal", cmd: ["bash", "run-specs.sh"], about: "TLA+ models (needs Java)" },
@@ -29,10 +30,10 @@ const STEPS = {
 
 const ROLES = {
   content: ["data", "build", "integrity"],
-  formal: ["data", "invariants", "specs"],
+  formal: ["python", "data", "invariants", "specs"],
   uat: ["data", "build", "uat-local"],
   "prod-watch": ["uat-prod"],
-  gate: ["data", "build", "unit", "e2e", "invariants", "specs", "uat-local"],
+  gate: ["python", "data", "build", "unit", "e2e", "invariants", "specs", "uat-local"],
 };
 
 const usage = (message) => {

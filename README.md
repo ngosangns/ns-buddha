@@ -87,8 +87,9 @@ Chỉ build một phần dữ liệu web: `task web:data -- --only new/dn`. Lầ
 Kiểm thử sau khi build (`task web` tạo `web/public/data` và `web/dist`):
 
 ```bash
-cd web && npm test             # SEO, mục lục, liên kết, review nội dung
-cd web && npm run test:e2e     # focus/tab/sidebar bằng Chrome thật; cần Google Chrome
+cd web && npm test             # logic + coverage (c8, ngưỡng trong .c8rc.json), SEO, mục lục, worker, review nội dung
+cd web && npm run test:e2e     # focus/tab/sidebar/trạng thái bằng Chrome thật; cần Google Chrome
+python3 scripts/test_build_web.py  # kiểm thử build script (chỉ cần Python)
 ```
 
 `task web:deploy` chạy `task web` rồi `wrangler pages deploy web/dist --project-name gn-duc-phat --branch main --commit-dirty=true`; cần Wrangler và quyền deploy project `gn-duc-phat` (ví dụ token qua `CLOUDFLARE_API_TOKEN`).
@@ -97,7 +98,9 @@ cd web && npm run test:e2e     # focus/tab/sidebar bằng Chrome thật; cần G
 
 ```bash
 task gate        # toàn bộ: build, test, e2e, property test, TLA+, UAT local có ghi hình
-task formal      # property test + mô hình TLA+
+task check       # bộ nhanh (< 5 phút): build script, coverage, e2e, property test, TLA+ (cần data/dist sẵn)
+task formal      # kiểm thử build script + property test + mô hình TLA+
+task hooks:install  # bật .githooks/pre-push một lần cho bản clone
 task uat         # UAT trên bản build local
 task uat:prod    # UAT trên https://phat.gnas.dev
 task bot -- --role prod-watch   # một vai bot; thêm --dry-run để xem lệnh
@@ -157,7 +160,8 @@ node scripts/audit-toc.mjs kn --data dist/data --json /tmp/audit-kn.json
   ```bash
   task build
   task web
-  cd web && npm test
+  task check
+  # hoặc từng phần: cd web && npm test; python3 scripts/test_build_web.py
   # tùy chọn, cần Google Chrome:
   cd web && npm run test:e2e
   ```
