@@ -68,18 +68,25 @@ function jumpPara(dir: number): void {
  * carries the text between two markers. The dev server still reads public/data.
  */
 async function loadSutta(route: string, path: string): Promise<string> {
-  if (import.meta.env.DEV) {
-    const res = await fetch(dataUrl(path));
-    if (!res.ok) throw new Error("Không tải được kinh.");
-    return res.text();
+  const fail = () => new Error("Không tải được kinh.");
+  try {
+    if (import.meta.env.DEV) {
+      const res = await fetch(dataUrl(path));
+      if (!res.ok) throw fail();
+      return await res.text();
+    }
+    const res = await fetch(pathOf(route));
+    if (!res.ok) throw fail();
+    const page = await res.text();
+    const start = page.indexOf(SUTTA_OPEN);
+    const end = page.indexOf(SUTTA_CLOSE);
+    if (start < 0 || end < start) throw fail();
+    return page.slice(start + SUTTA_OPEN.length, end);
+  } catch {
+    // A dropped connection rejects fetch with the browser's English message;
+    // the alert should read the same as every other load failure.
+    throw fail();
   }
-  const res = await fetch(pathOf(route));
-  if (!res.ok) throw new Error("Không tải được kinh.");
-  const page = await res.text();
-  const start = page.indexOf(SUTTA_OPEN);
-  const end = page.indexOf(SUTTA_CLOSE);
-  if (start < 0 || end < start) throw new Error("Không tải được kinh.");
-  return page.slice(start + SUTTA_OPEN.length, end);
 }
 
 function framesLater(): Promise<void> {
@@ -211,6 +218,9 @@ export function Reader(props: { view: ReaderView }) {
     setFailure(null);
     if (first && !view.commentary) setLoading(true);
     const htmlPromise = view.commentary ? Promise.resolve(noteHtml(displayTitle(view.node))) : loadSutta(view.node.route, view.node.path ?? "");
+    // A superseded request is not awaited after its animation; mark its
+    // rejection handled so a late failure is not an uncaught error.
+    void htmlPromise.catch(() => undefined);
     if (!first && motionOk()) {
       anim = el.animate(outFrames(dir), { duration: 150, easing: "ease", fill: "forwards" });
       await anim.finished.catch(() => undefined);
@@ -280,6 +290,7 @@ export function Reader(props: { view: ReaderView }) {
         sub={displayTitle(props.view.node)}
         reader
         marked={!props.view.commentary && marked()}
+        markDisabled={!ready()}
         onMark={props.view.commentary ? undefined : toggleMark}
       />
       <ReaderShell

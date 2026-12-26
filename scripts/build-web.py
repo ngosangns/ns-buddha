@@ -712,7 +712,7 @@ def build_grouped(
         return {"id": col_id, "title": title, "blurb": blurb, "volumes": []}
     for nid, vi, pali, folder_prefix in NIKAYA_GROUPS:
         key = f"{col_id}/{nid}"
-        if only and not key.startswith(only) and only != col_id:
+        if only and only != col_id and not key.startswith(only) and not only.startswith(key + "/"):
             continue
         folder = nikaya_folder(base, folder_prefix)
         if folder is None:

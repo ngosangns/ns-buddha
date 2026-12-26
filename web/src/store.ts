@@ -52,33 +52,58 @@ function emptyProgress(): ProgressStore {
   return { places: {} };
 }
 
+function finite(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+/** One saved place from storage, with every field checked; null when it names no route. */
+function parsePlace(raw: unknown, fallbackRoute: string): Place | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  const route = typeof row.route === "string" ? row.route : fallbackRoute;
+  if (!route) return null;
+  const scroll = typeof row.scrollPx === "number" ? row.scrollPx : row.scroll;
+  const place: Place = {
+    route,
+    title: typeof row.title === "string" ? row.title : route,
+    para: Math.max(0, Math.trunc(finite(Number(row.para), 0))) || 0,
+    ratio: Math.min(1, Math.max(0, finite(Number(row.ratio), 0))),
+    at: finite(Number(row.at), Date.now()) || Date.now(),
+  };
+  if (typeof row.pn === "string") place.pn = row.pn;
+  if (typeof row.snippet === "string") place.snippet = row.snippet;
+  if (typeof scroll === "number" && Number.isFinite(scroll)) place.scrollPx = scroll;
+  return place;
+}
+
 export function loadProgressStore(): ProgressStore {
   try {
     const raw = localStorage.getItem(PROGRESS_KEY);
     if (!raw) return emptyProgress();
-    const parsed = JSON.parse(raw) as ProgressStore | Array<Record<string, unknown>>;
+    const parsed = JSON.parse(raw) as unknown;
     if (Array.isArray(parsed)) {
       const places: Record<string, Place> = {};
+      let last: string | undefined;
       for (const row of parsed) {
-        const route = String(row.route ?? "");
-        if (!route) continue;
-        places[route] = {
-          route,
-          title: String(row.title ?? route),
-          para: Number(row.para) || 0,
-          ratio: Number(row.ratio) || 0,
-          pn: typeof row.pn === "string" ? row.pn : undefined,
-          snippet: typeof row.snippet === "string" ? row.snippet : undefined,
-          at: Number(row.at) || Date.now(),
-          scrollPx: typeof row.scroll === "number" ? row.scroll : undefined,
-        };
+        const place = parsePlace(row, "");
+        if (!place) continue;
+        if (!last) last = place.route;
+        places[place.route] = place;
       }
-      const store = { last: parsed[0] ? String(parsed[0].route) : undefined, places };
+      const store = { last, places };
       localStorage.setItem(PROGRESS_KEY, JSON.stringify(store));
       return store;
     }
-    if (parsed && typeof parsed === "object" && parsed.places) return parsed;
-    return emptyProgress();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return emptyProgress();
+    const record = parsed as { last?: unknown; places?: unknown };
+    if (!record.places || typeof record.places !== "object" || Array.isArray(record.places)) return emptyProgress();
+    const places: Record<string, Place> = {};
+    for (const [key, value] of Object.entries(record.places as Record<string, unknown>)) {
+      const place = parsePlace(value, key);
+      if (place) places[place.route] = place;
+    }
+    const last = typeof record.last === "string" && places[record.last] ? record.last : undefined;
+    return { last, places };
   } catch {
     return emptyProgress();
   }
@@ -111,8 +136,19 @@ export function loadBookmarks(): Bookmark[] {
   try {
     const raw = localStorage.getItem(MARKS_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as Bookmark[];
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const out: Bookmark[] = [];
+    const seen = new Set<string>();
+    for (const row of parsed) {
+      const place = parsePlace(row, "");
+      if (!place || typeof (row as Record<string, unknown>).id !== "string") continue;
+      const id = (row as Record<string, unknown>).id as string;
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      out.push({ ...place, id });
+    }
+    return out;
   } catch {
     return [];
   }
@@ -197,8 +233,11 @@ export function restorePlace(place: Place, root: HTMLElement): boolean {
   const nodes = readingNodes(root);
   const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   let el: HTMLElement | undefined = nodes[place.para];
-  if (!el && place.pn) {
-    el = nodes.find((n) => n.querySelector(".pn")?.textContent?.trim() === place.pn);
+  if (place.pn) {
+    const at = el?.querySelector(".pn")?.textContent?.trim();
+    // The text may have gained paragraphs since the place was saved: find
+    // the numbered paragraph again instead of trusting its old position.
+    if (at !== place.pn) el = nodes.find((n) => n.querySelector(".pn")?.textContent?.trim() === place.pn) ?? el;
   }
   if (el) {
     const top = Math.max(0, docTop(el) - HEADER);

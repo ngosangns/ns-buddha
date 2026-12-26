@@ -14,6 +14,7 @@ export function TopBar(props: {
   sub: string;
   reader?: boolean;
   marked?: boolean;
+  markDisabled?: boolean;
   onMark?: () => void;
 }) {
   const app = useApp();
@@ -73,6 +74,7 @@ export function TopBar(props: {
                 title={label()}
                 aria-label={label()}
                 aria-pressed={props.marked ? "true" : "false"}
+                disabled={props.markDisabled}
                 onClick={() => props.onMark?.()}
               >
                 <Bookmark classList={{ "fill-current": Boolean(props.marked) }} aria-hidden="true" />
