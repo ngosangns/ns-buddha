@@ -1,7 +1,7 @@
 // The real navigation code of the reader, bundled once so its caches are shared.
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const WEB = fileURLToPath(new URL('../../web/', import.meta.url));
 const { build } = createRequire(`${WEB}package.json`)('esbuild');
@@ -16,10 +16,15 @@ const bundle = await build({
   platform: 'node',
   format: 'esm',
   write: false,
+  sourcemap: 'inline',
   logLevel: 'silent',
   define: { 'import.meta.env.BASE_URL': '"/"' },
 });
-export const R = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString('base64')}`);
+const outDir = fileURLToPath(new URL('../.cache/', import.meta.url));
+await mkdir(outDir, { recursive: true });
+const bundleFile = `${outDir}reader-bundle-${process.pid}.mjs`;
+await writeFile(bundleFile, bundle.outputFiles[0].contents);
+export const R = await import(`${pathToFileURL(bundleFile).href}?t=${Date.now()}`);
 export const catalog = JSON.parse(await readFile(`${WEB}public/data/catalog.json`, 'utf8'));
 
 export const EDITIONS = ['new', 'vn', 'pali'];
