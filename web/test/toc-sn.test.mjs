@@ -52,9 +52,8 @@ test('SN corrected headings keep their SuttaCentral identifiers', async () => {
 
 test('SN 1.21 collected edition opens the introduction and verses together', async () => {
   const { readFile } = await import('node:fs/promises');
-  const { build } = await import('esbuild');
-  const bundle = await build({ entryPoints: [new URL('../src/editions.ts', import.meta.url).pathname], bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'silent' });
-  const { parallelEdition } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString('base64')}`);
+  const { loadTs } = await import('./load-ts.mjs');
+  const { parallelEdition } = await loadTs(new URL('../src/editions.ts', import.meta.url).pathname, 'toc-sn');
   const catalog = JSON.parse(await readFile(new URL('../public/data/catalog.json', import.meta.url)));
   const walk = n => [...(n.path ? [n] : []), ...(n.children ?? []).flatMap(walk)];
   const vol = catalog.collections.find(c => c.id === 'new').volumes.find(v => v.id === 'sn');
@@ -70,9 +69,8 @@ test('SN 1.21 collected edition opens the introduction and verses together', asy
 
 test('SN fixed pages map to verified edition targets', async () => {
   const { readFile } = await import('node:fs/promises');
-  const { build } = await import('esbuild');
-  const bundle = await build({ entryPoints: [new URL('../src/editions.ts', import.meta.url).pathname], bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'silent' });
-  const { parallelEdition } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString('base64')}`);
+  const { loadTs } = await import('./load-ts.mjs');
+  const { parallelEdition } = await loadTs(new URL('../src/editions.ts', import.meta.url).pathname, 'toc-sn');
   const catalog = JSON.parse(await readFile(new URL('../public/data/catalog.json', import.meta.url)));
   const walk = (n) => [...(n.path ? [n] : []), ...(n.children ?? []).flatMap(walk)];
   const walkAll = (n) => [n, ...(n.children ?? []).flatMap(walkAll)];

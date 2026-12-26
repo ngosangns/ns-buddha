@@ -3,15 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { build } from 'esbuild';
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
 
-const load = async (name) => {
-  const outfile = resolve(`node_modules/.cache/edition-switch-test/${name}.mjs`);
-  await build({ entryPoints: [`src/${name}.ts`], outfile, bundle: true, platform: 'node', format: 'esm', define: { 'import.meta.env.BASE_URL': '"/"' } });
-  return import(pathToFileURL(outfile));
-};
+const load = async (name) => (await import('./load-ts.mjs')).loadTs(new URL(`../src/${name}.ts`, import.meta.url).pathname, `edition-switch-${name}`);
 const { parallelEdition, canonRoutesFor, isFrontMatter } = await load('editions');
 const { resolve: view, sharedVolume } = await load('resolve');
 const { leaves } = await load('catalog');

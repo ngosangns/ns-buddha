@@ -404,6 +404,11 @@ export function buildSite(
   }
 
   const entries = pages.filter((p) => p.indexable).map((p) => ({ url: url(p.route), lastmod: p.lastmod }));
+  return { pages, sitemaps: sitemapsFor(entries), notFound: notFoundHtml(shell), noteRoutes, lastmods };
+}
+
+/** One sitemap below the 50,000-URL protocol limit, or an index of chunk files. */
+export function sitemapsFor(entries: { url: string; lastmod: string }[]): Record<string, string> {
   const sitemaps: Record<string, string> = {};
   if (entries.length <= SITEMAP_CHUNK) {
     sitemaps["sitemap.xml"] = sitemapXml(entries);
@@ -417,7 +422,7 @@ export function buildSite(
     }
     sitemaps["sitemap.xml"] = sitemapIndexXml(names);
   }
-  return { pages, sitemaps, notFound: notFoundHtml(shell), noteRoutes, lastmods };
+  return sitemaps;
 }
 
 export function robotsTxt(): string {

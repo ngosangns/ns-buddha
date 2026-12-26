@@ -79,3 +79,11 @@ test('every Typst source named by the catalog exists', async () => {
   assert.deepEqual(head(missing), [], `${missing.length} of ${sources.length} sources missing`);
   await stat('../kinh');
 });
+
+test('every route fits the comment slug unchanged (no truncation or collision)', () => {
+  const routes = [...new Set(nodes.map((n) => n.node.route))];
+  const bad = routes.filter((route) => route.length > 195 || !/^[a-zA-Z0-9_\-./]+$/.test(route) || route.includes('//'));
+  assert.deepEqual(head(bad), [], `${bad.length} routes cannot keep a unique comment slug`);
+  const slugs = new Set(routes.map((route) => route.slice(0, 195)));
+  assert.equal(slugs.size, routes.length, 'slug truncation collides two routes');
+});

@@ -6,12 +6,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "test": "node --test test/",
-    "test:e2e": "node --test --test-concurrency=1 e2e/"
+    "test": "c8 node --test test/",
+    "test:e2e": "node --test --test-concurrency=1 e2e/",
+    "test:unit": "node --test test/"
   },
   "devDependencies": {
     "@heroui/styles": "^3.2.9",
     "@tailwindcss/vite": "^4.3.5",
+    "c8": "^12.0.0",
     "esbuild": "^0.25.0",
     "playwright-core": "^1.59.1",
     "tailwindcss": "^4.3.5",

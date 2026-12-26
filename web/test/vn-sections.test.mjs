@@ -3,10 +3,9 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
-import { build } from 'esbuild';
+import { loadTs } from './load-ts.mjs';
 
-const bundle = await build({ entryPoints: [new URL('../src/editions.ts', import.meta.url).pathname], bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'silent' });
-const { parallelEdition, canonRoutesFor, canonVolume } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString('base64')}`);
+const { parallelEdition, canonRoutesFor, canonVolume } = await loadTs(new URL('../src/editions.ts', import.meta.url).pathname, 'vn-sections');
 const catalog = JSON.parse(await readFile(new URL('../public/data/catalog.json', import.meta.url), 'utf8'));
 
 const walk = (n) => [...(n.path ? [n] : []), ...(n.children ?? []).flatMap(walk)];

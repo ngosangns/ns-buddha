@@ -1,13 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { build } from 'esbuild';
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
 
-const outfile = resolve('node_modules/.cache/kn-test/editions.mjs');
-await build({ entryPoints: ['src/editions.ts'], outfile, bundle: true, platform: 'node', format: 'esm', define: { 'import.meta.env.BASE_URL': '"/"' } });
-const { parallelEdition, canonRoutesFor } = await import(pathToFileURL(outfile));
+const { loadTs } = await import('./load-ts.mjs');
+const { parallelEdition, canonRoutesFor } = await loadTs(new URL('../src/editions.ts', import.meta.url).pathname, 'kn-bridges');
 const catalog = JSON.parse(await readFile('public/data/catalog.json', 'utf8'));
 function* walk(n) {
   if (n.path) yield n;
