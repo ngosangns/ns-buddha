@@ -54,8 +54,7 @@ Ba bản đọc và trang ghi chú trên web:
 
 ## Đọc trên web
 
-- https://phat.gnas.dev
-- https://gn-duc-phat.pages.dev
+- https://buddha.gnas.dev
 
 Kệ sách chỉ hiển thị nhánh `new`. Trang đọc có tab chuyển bản đọc (`Bản dịch AI`, `Bản dịch sưu tầm`, `Tiếng Pali gốc`, `Giải nghĩa`) khi có bản song song; mỗi bản có đường dẫn riêng (`/new/…`, `/vn/…`, `/pali/…`, `/note/…`). Địa chỉ hash cũ (`#/…`) được mở thành đường dẫn thường; `/vn`, `/pali`, `/new`, `/note` (đường dẫn gốc) chuyển 301 về `/`.
 
@@ -102,7 +101,7 @@ task check       # bộ nhanh (< 5 phút): build script, coverage, e2e, property
 task formal      # kiểm thử build script + property test + mô hình TLA+
 task hooks:install  # bật .githooks/pre-push một lần cho bản clone
 task uat         # UAT trên bản build local
-task uat:prod    # UAT trên https://phat.gnas.dev
+task uat:prod    # UAT trên https://buddha.gnas.dev
 task bot -- --role prod-watch   # một vai bot; thêm --dry-run để xem lệnh
 task bot -- --report            # bảng tổng hợp các lần chạy
 ```

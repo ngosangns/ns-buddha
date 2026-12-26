@@ -2,7 +2,7 @@
 
 Site tĩnh: kệ sách mở ra mặt đọc kiểu giấy. Kệ chỉ gồm bản dịch độc lập trong `kinh/ban-dich-doc-lap-tu-pali-goc/`. Pipeline không sửa file `.typ`.
 
-Bản đang chạy: https://phat.gnas.dev (cũng có https://gn-duc-phat.pages.dev).
+Bản đang chạy: https://buddha.gnas.dev.
 
 ## Chạy local
 

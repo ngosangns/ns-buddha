@@ -8,7 +8,7 @@ import { homedir, hostname } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 
-export const PROD_URL = "https://phat.gnas.dev";
+export const PROD_URL = "https://buddha.gnas.dev";
 
 export const VIEWPORTS = {
   desktop: { viewport: { width: 1280, height: 800 } },

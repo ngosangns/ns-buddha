@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const web = dirname(fileURLToPath(import.meta.url)) + "/..";
 const dist = join(web, "dist");
-const SITE = "https://phat.gnas.dev";
+const SITE = "https://buddha.gnas.dev";
 
 test("worker tests need the built site", () => {
   assert.ok(existsSync(join(dist, "_worker.js")), "run npm run build first");

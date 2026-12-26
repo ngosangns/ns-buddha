@@ -5,7 +5,7 @@ import { readingFrame } from "../src/reading";
 import { EDITION_LABEL, resolve, viewTitle, type ReaderView, type VolumeView } from "../src/resolve";
 import type { Catalog, CatNode } from "../src/types";
 
-export const SITE = "https://phat.gnas.dev";
+export const SITE = "https://buddha.gnas.dev";
 const EDITIONS: Edition[] = ["new", "vn", "pali"];
 /** hreflang per edition. The collected Vietnamese edition is a different translation of the same text, so it stays out of the group. */
 const HREFLANG: Partial<Record<Edition, string>> = { pali: "pi", new: "vi" };

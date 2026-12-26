@@ -25,7 +25,7 @@ const STEPS = {
   invariants: { dir: "formal", cmd: ["bash", "run-tests.sh"], about: "navigation property tests" },
   specs: { dir: "formal", cmd: ["bash", "run-specs.sh"], about: "TLA+ models (needs Java)" },
   "uat-local": { dir: "web", cmd: ["node", "uat/run.mjs", "--target", "local", "--record", "--out", "{out}/uat"], about: "recorded UAT on wrangler pages dev" },
-  "uat-prod": { dir: "web", cmd: ["node", "uat/run.mjs", "--target", "prod", "--record", "--out", "{out}/uat"], about: "recorded UAT on phat.gnas.dev" },
+  "uat-prod": { dir: "web", cmd: ["node", "uat/run.mjs", "--target", "prod", "--record", "--out", "{out}/uat"], about: "recorded UAT on buddha.gnas.dev" },
 };
 
 const ROLES = {

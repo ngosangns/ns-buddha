@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { loadTs } from "./load-ts.mjs";
 
 const M = await loadTs(new URL("../src/media.ts", import.meta.url).pathname, "media");
-const P = await loadTs(new URL("../src/pin.ts", import.meta.url).pathname, "pin", { alias: { "solid-js": "/private/tmp/ns-buddha-q2/web/test/fixtures/solid-signal.mjs" } });
+const P = await loadTs(new URL("../src/pin.ts", import.meta.url).pathname, "pin", {
+  alias: { "solid-js": new URL("./fixtures/solid-signal.mjs", import.meta.url).pathname },
+});
 
 test("the narrow breakpoint is the single shared Tailwind lg query", () => {
   assert.equal(M.NARROW, "(width < 1025px)");

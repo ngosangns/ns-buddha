@@ -56,7 +56,7 @@ test("AN links flag a cross-chapter hreflang without equating same-chapter pages
   try {
     mkdirSync(join(dir, "new/an/a"), { recursive: true });
     mkdirSync(join(dir, "pali/an/b"), { recursive: true });
-    writeFileSync(join(dir, "new/an/a/1.html"), '<link rel="alternate" hreflang="pi" href="https://phat.gnas.dev/pali/an/b/2">');
+    writeFileSync(join(dir, "new/an/a/1.html"), '<link rel="alternate" hreflang="pi" href="https://buddha.gnas.dev/pali/an/b/2">');
     writeFileSync(join(dir, "pali/an/b/2.html"), "");
     const eds = { new: [{ route: "new/an/a/1", chapter: 1 }], pali: [{ route: "pali/an/b/2", chapter: 2 }], vn: [] };
     assert.deepEqual(auditAnLinks(eds, dir).map((issue) => issue.kind), ["hreflang-chapter"]);

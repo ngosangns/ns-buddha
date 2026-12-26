@@ -5,7 +5,7 @@ Kịch bản người dùng chạy bằng Chrome thật (`playwright-core`, cầ
 ```bash
 task web                 # build web/dist trước khi chạy local
 task uat                 # local: wrangler pages dev trên web/dist
-task uat:prod            # https://phat.gnas.dev
+task uat:prod            # https://buddha.gnas.dev
 cd web && node uat/run.mjs --target prod --record --only UAT-02,UAT-08
 ```
 

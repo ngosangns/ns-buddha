@@ -92,7 +92,7 @@ function build(previous = {}, today = "2026-12-01", input = catalog()) {
 test("esc, plainText and robotsTxt are pure helpers", () => {
   assert.equal(R.esc(`a&b<c>d"e'f`), "a&amp;b&lt;c&gt;d&quot;e'f");
   assert.equal(R.plainText("<p>a &amp; <b>b</b>&nbsp;&lt;c&gt; &#65; &#x42;</p>"), "a & b <c> A B");
-  assert.equal(R.robotsTxt(), "User-agent: *\nAllow: /\n\nSitemap: https://phat.gnas.dev/sitemap.xml\n");
+  assert.equal(R.robotsTxt(), "User-agent: *\nAllow: /\n\nSitemap: https://buddha.gnas.dev/sitemap.xml\n");
 });
 
 test("buildSite writes one page per route, indexable pages in the sitemap and unique heads", () => {
@@ -111,7 +111,7 @@ test("buildSite writes one page per route, indexable pages in the sitemap and un
   // Duplicate text under another route points canonical at the first and stays out of the sitemap.
   const dup = byRoute.get("new/dn/dup");
   assert.equal(dup.indexable, false);
-  assert.match(dup.html, /<link rel="canonical" href="https:\/\/phat\.gnas\.dev\/new\/dn\/1" \/>/);
+  assert.match(dup.html, /<link rel="canonical" href="https:\/\/buddha\.gnas\.dev\/new\/dn\/1" \/>/);
   assert.ok(!site.sitemaps["sitemap.xml"].includes("/new/dn/dup<"));
   assert.equal(site.pages.filter((p) => p.indexable).length, site.pages.length - 1);
 
@@ -132,9 +132,9 @@ test("buildSite writes one page per route, indexable pages in the sitemap and un
   assert.match(one, /<!--sutta--><h1>Kinh Một<\/h1>/);
   assert.match(one, /<!--\/sutta-->/);
   assert.match(one, /<strong>Bản dịch AI\./);
-  assert.match(one, /<link rel="alternate" hreflang="pi" href="https:\/\/phat\.gnas\.dev\/pali\/dn\/1" \/>/);
-  assert.match(one, /<link rel="alternate" hreflang="vi" href="https:\/\/phat\.gnas\.dev\/new\/dn\/1" \/>/);
-  assert.match(one, /<link rel="alternate" hreflang="x-default" href="https:\/\/phat\.gnas\.dev\/new\/dn\/1" \/>/);
+  assert.match(one, /<link rel="alternate" hreflang="pi" href="https:\/\/buddha\.gnas\.dev\/pali\/dn\/1" \/>/);
+  assert.match(one, /<link rel="alternate" hreflang="vi" href="https:\/\/buddha\.gnas\.dev\/new\/dn\/1" \/>/);
+  assert.match(one, /<link rel="alternate" hreflang="x-default" href="https:\/\/buddha\.gnas\.dev\/new\/dn\/1" \/>/);
   assert.match(byRoute.get("pali/dn/1").html, /lang="pi"/);
   assert.match(byRoute.get("new/dn").html, /<h1>/);
   assert.match(byRoute.get("new/dn/group").html, /new\/dn\/group\/same/);
@@ -156,7 +156,7 @@ test("lastmod follows content: rebuild keeps dates, changed content takes the ne
   assert.equal(third.lastmods["new/dn/1"][1], "2026-12-01");
   assert.equal(third.lastmods["pali/dn/1"][1], "2026-12-01");
   // The changed description is reflected in the sitemap entry as well.
-  assert.match(third.sitemaps["sitemap.xml"], /<loc>https:\/\/phat\.gnas\.dev\/new\/dn\/2<\/loc><lastmod>2026-12-03<\/lastmod>/);
+  assert.match(third.sitemaps["sitemap.xml"], /<loc>https:\/\/buddha\.gnas\.dev\/new\/dn\/2<\/loc><lastmod>2026-12-03<\/lastmod>/);
 });
 
 test("404 page is self-contained, noindex, uses the reader's paper script, and has no app script", () => {
@@ -222,20 +222,20 @@ test("long titles and long text are clipped for metadata; missing h1 gets a hidd
 
 test("sitemap splits into an index and per-chunk files past the 45,000 URL limit", () => {
   const entries = Array.from({ length: 45002 }, (_, i) => ({
-    url: `https://phat.gnas.dev/new/dn/${i + 1}`,
+    url: `https://buddha.gnas.dev/new/dn/${i + 1}`,
     lastmod: i === 45001 ? "2026-12-03" : "2026-12-01",
   }));
   const sitemaps = R.sitemapsFor(entries);
   const names = Object.keys(sitemaps).sort();
   assert.deepEqual(names, ["sitemap-1.xml", "sitemap-2.xml", "sitemap.xml"]);
   assert.match(sitemaps["sitemap.xml"], /<sitemapindex /);
-  assert.match(sitemaps["sitemap.xml"], /<sitemap><loc>https:\/\/phat\.gnas\.dev\/sitemap-1\.xml<\/loc><lastmod>2026-12-01<\/lastmod><\/sitemap>/);
-  assert.match(sitemaps["sitemap.xml"], /<sitemap><loc>https:\/\/phat\.gnas\.dev\/sitemap-2\.xml<\/loc><lastmod>2026-12-03<\/lastmod><\/sitemap>/);
+  assert.match(sitemaps["sitemap.xml"], /<sitemap><loc>https:\/\/buddha\.gnas\.dev\/sitemap-1\.xml<\/loc><lastmod>2026-12-01<\/lastmod><\/sitemap>/);
+  assert.match(sitemaps["sitemap.xml"], /<sitemap><loc>https:\/\/buddha\.gnas\.dev\/sitemap-2\.xml<\/loc><lastmod>2026-12-03<\/lastmod><\/sitemap>/);
   const first = [...sitemaps["sitemap-1.xml"].matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   const second = [...sitemaps["sitemap-2.xml"].matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   assert.equal(first.length, 45000);
   assert.equal(second.length, 2);
-  assert.equal(second[1], "https://phat.gnas.dev/new/dn/45002");
+  assert.equal(second[1], "https://buddha.gnas.dev/new/dn/45002");
   // Exactly at the limit stays a single urlset.
   assert.deepEqual(Object.keys(R.sitemapsFor(entries.slice(0, 45000))), ["sitemap.xml"]);
 });

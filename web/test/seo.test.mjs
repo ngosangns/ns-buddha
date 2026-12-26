@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
-const SITE = "https://phat.gnas.dev";
+const SITE = "https://buddha.gnas.dev";
 const page = (route) => readFileSync(join(dist, route ? `${route}.html` : "index.html"), "utf8");
 const tag = (html, re) => html.match(re)?.[1];
 const title = (html) => tag(html, /<title>([^<]*)<\/title>/);
@@ -42,8 +42,8 @@ test("each sample reader page has its own title, description, self canonical and
 test("pali pages mark their text as Pali and link the translation with hreflang", () => {
   const html = page("pali/kn/dhammapada/5");
   assert.match(html, /<article class="paper sutta[^"]*" id="sutta" lang="pi">/);
-  assert.match(html, /<link rel="alternate" hreflang="pi" href="https:\/\/phat\.gnas\.dev\/pali\/kn\/dhammapada\/5"/);
-  assert.match(html, /<link rel="alternate" hreflang="vi" href="https:\/\/phat\.gnas\.dev\/new\/kn\/dhammapada\/5"/);
+  assert.match(html, /<link rel="alternate" hreflang="pi" href="https:\/\/buddha\.gnas\.dev\/pali\/kn\/dhammapada\/5"/);
+  assert.match(html, /<link rel="alternate" hreflang="vi" href="https:\/\/buddha\.gnas\.dev\/new\/kn\/dhammapada\/5"/);
 });
 
 test("volume pages and the home page are prerendered with a canonical", () => {
@@ -217,7 +217,7 @@ test("Pali, AI and collected editions of one text are separate pages with distin
   assert.match(pali, /Bālavaggo/);
   assert.match(page("pali/kn/dhammapada/5"), /<strong>Pāli gốc\./);
   assert.match(page("new/kn/dhammapada/5"), /<strong>Bản dịch AI\./);
-  assert.match(page("new/kn/dhammapada/5"), /<link rel="canonical" href="https:\/\/phat\.gnas\.dev\/new\/kn\/dhammapada\/5"/);
+  assert.match(page("new/kn/dhammapada/5"), /<link rel="canonical" href="https:\/\/buddha\.gnas\.dev\/new\/kn\/dhammapada\/5"/);
 });
 
 test("every page carries the icons and a social preview, and the files exist", () => {

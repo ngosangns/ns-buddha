@@ -406,6 +406,24 @@ test("comments retry mounts the widget on the same page without reload", async (
   }
 });
 
+test("comment widget keeps the phat/ slug prefix so stored comments stay attached", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  try {
+    await page.route("https://comments.gnas.dev/embed.js", (route) =>
+      route.fulfill({ status: 200, contentType: "text/javascript", body: WIDGET_STUB }),
+    );
+    await page.goto(base + DN1_NOTE, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => document.querySelector(".sutta-body")?.dataset.live === "1");
+    await page.locator("#comments").scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => window.__mounts?.length === 1);
+    const slug = await page.evaluate(() => window.__mounts[0].slug);
+    assert.ok(slug.startsWith("phat/"), `stored comments hang on the phat/ prefix, got ${slug}`);
+    assert.equal(slug, `phat${DN1_NOTE}`);
+  } finally {
+    await page.close();
+  }
+});
+
 test("appearance controls change paper, theme and font size within bounds and persist", async () => {
   const page = await openReader(DN1_NEW);
   try {

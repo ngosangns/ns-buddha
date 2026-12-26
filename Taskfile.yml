@@ -118,7 +118,7 @@ tasks:
       - cd web && node uat/run.mjs --target local {{.CLI_ARGS}}
 
   uat:prod:
-    desc: UAT on https://phat.gnas.dev
+    desc: UAT on https://buddha.gnas.dev
     deps: [web:install]
     cmds:
       - cd web && node uat/run.mjs --target prod {{.CLI_ARGS}}

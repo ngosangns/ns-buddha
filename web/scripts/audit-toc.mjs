@@ -329,8 +329,8 @@ export function auditAnLinks(eds, dist) {
     }
     const { links, tabs } = htmlTargets(readFileSync(file, "utf8"));
     for (const [, rel, lang, href] of links) {
-      if (!href.startsWith("https://phat.gnas.dev/")) continue;
-      const target = href.slice("https://phat.gnas.dev/".length);
+      if (!href.startsWith("https://buddha.gnas.dev/")) continue;
+      const target = href.slice("https://buddha.gnas.dev/".length);
       const other = byRoute.get(target);
       if (other && item.chapter !== other.chapter)
         issues.push({ kind: rel === "canonical" ? "canonical-chapter" : "hreflang-chapter", ed, where: item.route, detail: `${lang ?? rel} -> ${target}`, severity: "error" });
@@ -369,7 +369,7 @@ export function auditLinks(eds, dist, nikaya) {
   const issues = [];
   const numOf = new Map();
   for (const list of Object.values(eds)) for (const l of list) numOf.set(l.route, l.n);
-  const SITE = "https://phat.gnas.dev/";
+  const SITE = "https://buddha.gnas.dev/";
   for (const [ed, list] of Object.entries(eds)) {
     for (const l of list) {
       const file = join(dist, `${l.route}.html`);

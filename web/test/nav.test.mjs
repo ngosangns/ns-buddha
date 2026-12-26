@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { makeCatalog } from "./catalog-fixture.mjs";
 import { loadTs } from "./load-ts.mjs";
 
-const N = await loadTs(new URL("../src/nav.ts", import.meta.url).pathname, "nav", { alias: { "solid-js": "/private/tmp/ns-buddha-q2/web/test/fixtures/solid-signal.mjs" } });
+const N = await loadTs(new URL("../src/nav.ts", import.meta.url).pathname, "nav", {
+  alias: { "solid-js": new URL("./fixtures/solid-signal.mjs", import.meta.url).pathname },
+});
 const cat = makeCatalog();
 
 function setWindow({ reduced = false, transition } = {}) {

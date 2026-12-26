@@ -7,6 +7,7 @@ const SCRIPT_MARK = "data-comment-widget";
 
 function slugFor(pathname: string): string {
   const path = decodeURI(pathname).replace(/\/+$/, "").replace(/[^a-zA-Z0-9_\-./]+/g, "-");
+  // Keep the "phat" prefix: existing comments are stored under slugs that start with phat/.
   return `phat${path}`.slice(0, 200);
 }
 

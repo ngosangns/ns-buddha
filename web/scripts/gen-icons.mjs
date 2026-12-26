@@ -72,7 +72,10 @@ out("icon-maskable-512.png", await png(tile({ scale: 0.62 }), 512));
 
 const fonts = ["latin", "vietnamese"]
   .map((subset) => {
-    const file = join(root, `node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-${subset}-wght-normal.woff2`);
+    const file = join(
+      root,
+      `node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-${subset === "vietnamese" ? "latin-ext" : "latin"}-wght-normal.woff2`,
+    );
     const range =
       subset === "vietnamese"
         ? "U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB"
@@ -83,7 +86,7 @@ const fonts = ["latin", "vietnamese"]
 out(
   "og-image.png",
   await png(
-    `<style>${fonts}body{width:1200px;height:630px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:og,serif;color:${PAPER.ink};background:${PAPER.bg}!important}h1{margin:44px 0 0;font-size:64px;font-weight:600}p{margin:14px 0 0;font-size:34px;color:${PAPER.primary}}</style><svg viewBox="${LOGO_VIEWBOX}" style="width:240px;height:240px" fill="${PAPER.primary}"><path d="${LOGO_PATH}"/></svg><h1>Thư viện Kinh điển Nam Tông</h1><p>Đọc kinh Pāli và bản tiếng Việt · phat.gnas.dev</p>`,
+    `<style>${fonts}body{width:1200px;height:630px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:og,serif;color:${PAPER.ink};background:${PAPER.bg}!important}h1{margin:44px 0 0;font-size:64px;font-weight:600}p{margin:14px 0 0;font-size:34px;color:${PAPER.primary}}</style><svg viewBox="${LOGO_VIEWBOX}" style="width:240px;height:240px" fill="${PAPER.primary}"><path d="${LOGO_PATH}"/></svg><h1>Thư viện Kinh điển Nam Tông</h1><p>Đọc kinh Pāli và bản tiếng Việt · buddha.gnas.dev</p>`,
     1200,
     630,
   ),
