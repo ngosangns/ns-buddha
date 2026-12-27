@@ -5,8 +5,10 @@ import { App } from "./app";
 import { loadCatalog } from "./catalog";
 import { prepareLocation } from "./paths";
 import { loadSettings } from "./store";
+import { startInitial } from "./initial";
 
 prepareLocation();
+startInitial(window.location.pathname);
 applySettings(loadSettings());
 
 const root = document.querySelector<HTMLDivElement>("#app");

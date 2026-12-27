@@ -781,6 +781,36 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
+def compact_node(node: dict) -> dict:
+    out = {"id": node["id"], "title": node["title"]}
+    if node.get("pali"):
+        out["pali"] = node["pali"]
+    if node.get("leafCount") is not None:
+        out["leafCount"] = node["leafCount"]
+    if node.get("path"):
+        out["path"] = 1
+    if node.get("children"):
+        out["children"] = [compact_node(child) for child in node["children"]]
+    return out
+
+
+def compact_catalog(catalog: dict) -> dict:
+    return {
+        "v": 2,
+        "title": catalog["title"],
+        "subtitle": catalog["subtitle"],
+        "collections": [
+            {
+                "id": col["id"],
+                "title": col["title"],
+                "blurb": col["blurb"],
+                "volumes": [compact_node(vol) for vol in col["volumes"]],
+            }
+            for col in catalog["collections"]
+        ],
+    }
+
+
 def main() -> int:
     args = parse_args()
     root = args.root.resolve()
@@ -836,8 +866,15 @@ def main() -> int:
     cat_path.write_text(
         json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
+    # Compact copy for the browser: derived fields (route, path, source) are
+    # rebuilt on load, so only what the client displays crosses the wire.
+    min_path = out / "catalog.min.json"
+    min_path.write_text(
+        json.dumps(compact_catalog(catalog), ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
     n_files = sum(1 for _ in texts.rglob("*.html"))
-    print(f"Wrote {cat_path} and {n_files} fragments.", flush=True)
+    print(f"Wrote {cat_path}, {min_path} and {n_files} fragments.", flush=True)
     return 0
 
 

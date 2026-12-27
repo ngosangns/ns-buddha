@@ -3,11 +3,52 @@ import { dataUrl } from "./paths";
 
 let cached: Catalog | null = null;
 
+type WireNode = {
+  id: string;
+  title: string;
+  pali?: string;
+  leafCount?: number;
+  /** 1 when the node is a reading page (its path is derived from the route). */
+  path?: number;
+  children?: WireNode[];
+};
+
+type WireCatalog = {
+  v: 2;
+  title: string;
+  subtitle: string;
+  collections: { id: string; title: string; blurb: string; volumes: WireNode[] }[];
+};
+
+/** Full catalog objects pass through; the compact copy gets route and page path rebuilt. */
+export function hydrateCatalog(raw: unknown): Catalog {
+  const wire = raw as Partial<WireCatalog>;
+  if (!wire || wire.v !== 2) return raw as Catalog;
+  const node = (item: WireNode, route: string): CatNode => {
+    const out: CatNode = { id: item.id, title: item.title, route };
+    if (item.pali !== undefined) out.pali = item.pali;
+    if (item.leafCount !== undefined) out.leafCount = item.leafCount;
+    if (item.path) out.path = `texts/${route}.html`;
+    if (item.children) out.children = item.children.map((child) => node(child, `${route}/${child.id}`));
+    return out;
+  };
+  const collections: Collection[] = (wire.collections ?? []).map((col) => ({
+    id: col.id,
+    title: col.title,
+    blurb: col.blurb,
+    volumes: col.volumes.map((vol) => node(vol, `${col.id}/${vol.id}`)),
+  }));
+  return { title: wire.title ?? "", subtitle: wire.subtitle ?? "", collections };
+}
+
+type EarlyWindow = Window & { __catalogResponse?: Promise<Response> };
+
 export async function loadCatalog(): Promise<Catalog> {
   if (cached) return cached;
-  const res = await fetch(dataUrl("catalog.json"));
+  const early = typeof window !== "undefined" ? (window as EarlyWindow).__catalogResponse : undefined;
+  const res = early ? await early : await fetch(dataUrl("catalog.json"));
   if (!res.ok) throw new Error("Không đọc được mục lục thư viện.");
-  cached = (await res.json()) as Catalog;
+  cached = hydrateCatalog(await res.json());
   return cached;
 }
 
@@ -30,9 +71,15 @@ export function findByRoute(root: CatNode, rest: string[]): CatNode | undefined 
   return node;
 }
 
+const leavesCache = new WeakMap<CatNode, CatNode[]>();
+
 export function leaves(node: CatNode): CatNode[] {
+  const hit = leavesCache.get(node);
+  if (hit) return hit;
   const own = node.path ? [node] : [];
-  return own.concat((node.children ?? []).flatMap(leaves));
+  const out = own.concat((node.children ?? []).flatMap(leaves));
+  leavesCache.set(node, out);
+  return out;
 }
 
 export function leafIndex(volume: CatNode, route: string): number {

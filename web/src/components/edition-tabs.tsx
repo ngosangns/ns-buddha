@@ -8,6 +8,7 @@ import { pathOf } from "../paths";
 import { editionHref, type TabId } from "../reading";
 import { NOT_IN_EDITION } from "./toc";
 import { setPinned } from "../pin";
+import { initialTabTarget } from "../initial";
 import { asEdition, type ReaderView } from "../resolve";
 import type { CatNode } from "../types";
 
@@ -42,7 +43,11 @@ export function EditionTabs(props: { view: ReaderView; here: CatNode | null }) {
       ? (api().focusedValue ?? api().value)
       : api().value;
 
-  const hrefFor = (id: TabId): string | null => editionHref(app.catalog, props.view, props.here, id);
+  const hrefFor = (id: TabId): string | null => {
+    const cached = initialTabTarget(props.view.node.route, props.here?.route ?? "", id);
+    if (cached !== undefined) return cached;
+    return editionHref(app.catalog, props.view, props.here, id);
+  };
 
   const triggerProps = (id: TabId) => {
     const { type: _type, disabled: _disabled, ...rest } = api().getTriggerProps({ value: id }) as Record<string, unknown>;

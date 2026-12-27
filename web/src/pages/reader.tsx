@@ -14,6 +14,7 @@ import { pinned, setPinned } from "../pin";
 import { readingFrame, type Hop } from "../reading";
 import type { ReaderView } from "../resolve";
 import { flushSession, setSession, takePlace } from "../session";
+import { takeInitial } from "../initial";
 import {
   bookmarksFor,
   capturePlace,
@@ -216,8 +217,17 @@ export function Reader(props: { view: ReaderView }) {
     };
     const first = !el.dataset.live;
     setFailure(null);
-    if (first && !view.commentary) setLoading(true);
-    const htmlPromise = view.commentary ? Promise.resolve(noteHtml(displayTitle(view.node))) : loadSutta(view.node.route, view.node.path ?? "");
+    const initial = first && !view.commentary ? takeInitial(view.node.route) : null;
+    root.style.minHeight = "";
+    if (first && !view.commentary) {
+      setLoading(true);
+      if (initial && initial.height > 0) root.style.minHeight = `${Math.ceil(initial.height)}px`;
+    }
+    const htmlPromise = initial
+      ? initial.html
+      : view.commentary
+        ? Promise.resolve(noteHtml(displayTitle(view.node)))
+        : loadSutta(view.node.route, view.node.path ?? "");
     // A superseded request is not awaited after its animation; mark its
     // rejection handled so a late failure is not an uncaught error.
     void htmlPromise.catch(() => undefined);
@@ -233,6 +243,7 @@ export function Reader(props: { view: ReaderView }) {
       if (job !== token) return;
       const title = displayTitle(view.node) || view.node.title;
       leave();
+      root.style.minHeight = "";
       el.innerHTML = "";
       setLoading(false);
       setFailure({ title, message: (err as Error).message });
@@ -241,6 +252,7 @@ export function Reader(props: { view: ReaderView }) {
     if (job !== token) return;
     leave();
     setLoading(false);
+    root.style.minHeight = "";
     el.innerHTML = withHeading(html, displayTitle(view.node) || view.node.title);
     el.dataset.live = "1";
     // Which page the text on screen belongs to.
@@ -329,7 +341,7 @@ export function Reader(props: { view: ReaderView }) {
               )}
             </Show>
             <Show when={loading()}>
-              <div class="flex flex-col items-center gap-3 py-8" role="status">
+              <div class="flex flex-1 flex-col items-center justify-center gap-3 py-8" role="status">
                 <LoaderCircle class="spinner spinner--accent" aria-hidden="true" />
                 <div class="text-sm text-muted">Đang mở sách…</div>
               </div>

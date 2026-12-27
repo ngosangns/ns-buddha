@@ -366,7 +366,10 @@ type Index = {
 
 const cache = new WeakMap<Catalog, Index>();
 
+const foldCache = new Map<string, string>();
 function fold(raw: string): string {
+  const hit = foldCache.get(raw);
+  if (hit !== undefined) return hit;
   const s = raw
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -374,18 +377,27 @@ function fold(raw: string): string {
     .replace(/Đ/g, "d")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "");
+  let out = s;
   for (const suf of ["suttam", "sutta", "vaggo", "vagga"]) {
-    if (s.endsWith(suf) && s.length > suf.length + 2) return s.slice(0, -suf.length);
+    if (s.endsWith(suf) && s.length > suf.length + 2) {
+      out = s.slice(0, -suf.length);
+      break;
+    }
   }
-  return s;
+  foldCache.set(raw, out);
+  return out;
 }
 
+const parensCache = new Map<string, string[]>();
 function parens(title: string): string[] {
+  const hit = parensCache.get(title);
+  if (hit) return hit;
   const out: string[] = [];
   for (const m of title.matchAll(/\(([^)]+)\)/g)) {
     const f = fold(m[1]);
     if (f.length >= 3) out.push(f);
   }
+  parensCache.set(title, out);
   return out;
 }
 
@@ -396,8 +408,14 @@ function lead(node: CatNode): number | null {
   return null;
 }
 
+const partsCache = new Map<string, string[]>();
 function parts(node: CatNode): string[] {
-  return node.route.split("/");
+  let hit = partsCache.get(node.route);
+  if (!hit) {
+    hit = node.route.split("/");
+    partsCache.set(node.route, hit);
+  }
+  return hit;
 }
 
 export function isFrontMatter(node: CatNode): boolean {
@@ -424,8 +442,13 @@ function cover(index: Index, key: string, route: string) {
   index.covered.set(key, list);
 }
 
+const stemCache = new Map<string, string>();
 function discourseStem(title: string): string {
-  return fold(title.replace(/^\s*\d+[.)\s]*/, ""));
+  const hit = stemCache.get(title);
+  if (hit !== undefined) return hit;
+  const out = fold(title.replace(/^\s*\d+[.)\s]*/, ""));
+  stemCache.set(title, out);
+  return out;
 }
 
 /** Pair equal stems in order so a gap does not shift every later sutta. */
@@ -435,20 +458,21 @@ function alignStems(a: string[], b: string[]): [number, number][] {
   if (!n || !m) return [];
   const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
   // Four letters still name a sutta ("Amba", "Ogha", "Yoga").
-  const usable = (s: string) => s.length >= 4;
+  const usable = a.map((s) => s.length >= 4);
   for (let i = 1; i <= n; i++) {
+    const ai = a[i - 1];
+    const ok = usable[i - 1];
+    const row = dp[i];
+    const prev = dp[i - 1];
     for (let j = 1; j <= m; j++) {
-      dp[i][j] =
-        usable(a[i - 1]) && a[i - 1] === b[j - 1]
-          ? dp[i - 1][j - 1] + 1
-          : Math.max(dp[i - 1][j], dp[i][j - 1]);
+      row[j] = ok && ai === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], row[j - 1]);
     }
   }
   const pairs: [number, number][] = [];
   let i = n;
   let j = m;
   while (i > 0 && j > 0) {
-    if (usable(a[i - 1]) && a[i - 1] === b[j - 1] && dp[i][j] === dp[i - 1][j - 1] + 1) {
+    if (usable[i - 1] && a[i - 1] === b[j - 1] && dp[i][j] === dp[i - 1][j - 1] + 1) {
       pairs.push([i - 1, j - 1]);
       i -= 1;
       j -= 1;
@@ -459,8 +483,13 @@ function alignStems(a: string[], b: string[]): [number, number][] {
   return pairs;
 }
 
+const bareCache = new Map<string, string>();
 function bareTitle(title: string): string {
-  return fold(title.replace(/^\s*(kinh\s+)?\d+(\.\d+)*\.?\s*/i, "").replace(/\s*\([^)]*\)\s*/g, " "));
+  const hit = bareCache.get(title);
+  if (hit !== undefined) return hit;
+  const out = fold(title.replace(/^\s*(kinh\s+)?\d+(\.\d+)*\.?\s*/i, "").replace(/\s*\([^)]*\)\s*/g, " "));
+  bareCache.set(title, out);
+  return out;
 }
 
 /**
@@ -481,7 +510,7 @@ function alignPali(cat: Catalog, index: Index): void {
       const r = rows.filter((n) => parts(n)[2] === book);
       const p = pages.filter((n) => parts(n)[2] === book);
       const pairs = alignStems(
-        r.map((n) => parens(n.title).pop() ?? ""),
+        r.map((n) => parens(n.title).at(-1) ?? ""),
         p.map((n) => discourseStem(n.title)),
       );
       const match = new Map<number, number>(pairs);
@@ -1086,12 +1115,26 @@ function pruneFront(node: CatNode): CatNode | null {
 }
 
 /** Independent outline in canon order, without book introductions. */
+const canonCache = new WeakMap<Catalog, Map<string, CatNode | null>>();
+
 export function canonVolume(cat: Catalog, nikaya: string): CatNode | null {
+  let byNik = canonCache.get(cat);
+  if (!byNik) {
+    byNik = new Map();
+    canonCache.set(cat, byNik);
+  }
+  if (byNik.has(nikaya)) return byNik.get(nikaya) ?? null;
   const vol = cat.collections.find((col) => col.id === "new")?.volumes.find((item) => item.id === nikaya);
-  if (!vol) return null;
-  const children = canonOrder(nikaya, vol.children ?? [])
-    .map(pruneFront)
-    .filter((child): child is CatNode => child !== null)
-    .map(collapseEcho);
-  return { ...vol, children, leafCount: undefined };
+  const out = vol
+    ? {
+        ...vol,
+        children: canonOrder(nikaya, vol.children ?? [])
+          .map(pruneFront)
+          .filter((child): child is CatNode => child !== null)
+          .map(collapseEcho),
+        leafCount: undefined,
+      }
+    : null;
+  byNik.set(nikaya, out);
+  return out;
 }

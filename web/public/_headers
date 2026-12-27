@@ -4,5 +4,11 @@
 /data/catalog.json
   Cache-Control: public, max-age=300
 
+/data/catalog.min.json
+  Cache-Control: public, max-age=300
+
+/fonts/*
+  Cache-Control: public, max-age=86400
+
 /data/texts/*
   Cache-Control: public, max-age=86400

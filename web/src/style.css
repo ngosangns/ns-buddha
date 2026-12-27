@@ -4,9 +4,41 @@
 @import "tailwindcss";
 @import "@fontsource-variable/google-sans-flex";
 /* Google Sans Flex has no underdot letters (ṭ ḍ ṇ ḷ ṃ) or Devanagari: Noto Sans draws those.
-   The browser downloads only the subsets whose characters a page shows. */
-@import "@fontsource-variable/noto-sans/wght.css";
-@import "@fontsource-variable/noto-sans/wght-italic.css";
+   Subset from @fontsource-variable/noto-sans (wght + wght-italic, latin-ext and
+   devanagari faces) to exactly the thirteen codepoints the library uses, so a Pali
+   page downloads a few KB, not 360 KB. */
+@font-face {
+  font-family: "Noto Sans Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/noto-sans-pali-normal.woff2") format("woff2-variations");
+  unicode-range: U+1E0C-1E0D,U+1E25,U+1E36-1E37,U+1E3B,U+1E41,U+1E43,U+1E46-1E47,U+1E6C-1E6D;
+}
+@font-face {
+  font-family: "Noto Sans Variable";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/noto-sans-pali-italic.woff2") format("woff2-variations");
+  unicode-range: U+1E0C-1E0D,U+1E25,U+1E36-1E37,U+1E3B,U+1E41,U+1E43,U+1E46-1E47,U+1E6C-1E6D;
+}
+@font-face {
+  font-family: "Noto Sans Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/noto-sans-devanagari-normal.woff2") format("woff2-variations");
+  unicode-range: U+0903;
+}
+@font-face {
+  font-family: "Noto Sans Variable";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/noto-sans-devanagari-italic.woff2") format("woff2-variations");
+  unicode-range: U+0903;
+}
 @import "@heroui/styles/base" layer(base);
 @import "@heroui/styles/themes/default" layer(theme);
 @import "@heroui/styles/utilities";
@@ -32,6 +64,27 @@
 @import "./theme/paper.css";
 @source "../prerender";
 @source "../index.html";
+
+/* Volume TOC rows are offscreen for most of the list; skip their layout and
+   paint until they scroll near the viewport. The intrinsic size keeps the
+   scrollbar close until a row is laid out once. */
+.toc-list li.accordion__item:not(.toc-group) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 46px;
+}
+.toc-list li.accordion__item:not(.toc-group):has(.toc-en) {
+  contain-intrinsic-block-size: auto 68px;
+}
+
+/* The prerendered page carries the same boxes as the app so swapping in the
+   app does not move the text; the extra no-JS blocks stay for readers without
+   JavaScript and are hidden as soon as the inline head script marks html.js. */
+html.js .prerender-only {
+  display: none !important;
+}
+html:not(.js) .prerender-js-only {
+  display: none !important;
+}
 
 @theme {
   --font-sans: "Google Sans Flex Variable", "Noto Sans Variable", ui-sans-serif, system-ui, sans-serif;

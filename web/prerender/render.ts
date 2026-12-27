@@ -1,7 +1,7 @@
 import { crumbParts, countLeaves, displayTitle, findByRoute, findCollection, findVolume } from "../src/catalog";
 import { parallelEdition, type Edition } from "../src/editions";
 import { SUTTA_CLOSE, SUTTA_OPEN } from "../src/paths";
-import { readingFrame } from "../src/reading";
+import { editionHref, readingFrame } from "../src/reading";
 import { EDITION_LABEL, resolve, viewTitle, type ReaderView, type VolumeView } from "../src/resolve";
 import type { Catalog, CatNode } from "../src/types";
 
@@ -136,7 +136,7 @@ function chain(cat: Catalog, route: string): CatNode[] {
   return out;
 }
 
-function crumbs(cat: Catalog, route: string): string {
+function breadcrumbItems(cat: Catalog, route: string): string {
   const parts = route.split("/").filter(Boolean);
   const col = findCollection(cat, parts[0]);
   const nodes = chain(cat, route);
@@ -156,7 +156,11 @@ function crumbs(cat: Catalog, route: string): string {
       ),
     );
   });
-  return `<nav class="crumb" aria-label="Vị trí"><ol class="breadcrumbs flex-wrap">${items.join("")}</ol></nav>`;
+  return items.join("");
+}
+
+function crumbs(cat: Catalog, route: string): string {
+  return `<nav class="crumb" aria-label="Vị trí"><ol class="breadcrumbs flex-wrap">${breadcrumbItems(cat, route)}</ol></nav>`;
 }
 
 function tree(node: CatNode, root = false): string {
@@ -166,39 +170,74 @@ function tree(node: CatNode, root = false): string {
     const label = esc(displayTitle(kid) || kid.title);
     return `<li><a class="list-box-item" href="/${esc(kid.route)}">${label}</a>${tree(kid)}</li>`;
   });
-  const cls = root ? ' class="card card--default gap-0 p-2"' : ' class="ps-3"';
+  const cls = root ? ' class="toc-list card card--default gap-0 p-2" id="toc-list"' : ' class="toc-list ps-3"';
   return `<ul${cls}>${items.join("")}</ul>`;
 }
 
-function chrome(): string {
-  return `<header class="sticky top-0 z-30 border-b bg-surface"><div class="mx-auto flex w-full max-w-6xl px-3 py-2 md:px-8"><a class="flex min-h-11 items-center gap-3 text-base font-semibold md:text-lg" href="/"><img class="size-8 shrink-0" src="/favicon.svg" alt="" width="32" height="32" />Thư viện Kinh điển</a></div></header>`;
+function chrome(sub = "", reader = false): string {
+  const brand = "Thư viện Kinh điển";
+  const inner = reader
+    ? "flex w-full items-center gap-2 px-3 py-2 md:gap-4 md:px-8 md:px-4"
+    : "mx-auto flex w-full max-w-6xl items-center gap-2 px-3 py-2 md:gap-4 md:px-8";
+  const name = reader
+    ? "block truncate font-semibold md:text-lg text-[0.8rem] min-[430px]:text-base"
+    : "block truncate font-semibold md:text-lg";
+  const logo = reader ? "size-7 min-[430px]:size-8" : "size-8";
+  const subtitle = sub ? `<span class="block truncate text-xs text-muted">${esc(sub)}</span>` : "";
+  return `<header class="top sticky top-0 z-40 border-b bg-surface pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"><div class="${inner}"><a class="brand flex min-h-11 min-w-0 flex-1 items-center gap-2 md:gap-3 rounded-2xl focus-visible:focus-ring" href="/"><img class="logo shrink-0 ${logo}" src="/favicon.svg" alt="" width="32" height="32" /><span class="min-w-0 leading-tight"><span class="${name}">${brand}</span>${subtitle}</span></a></div></header>`;
+}
+
+const TAB_LABELS: Record<string, string> = {
+  new: "Bản dịch AI",
+  vn: "Bản dịch sưu tầm",
+  pali: "Tiếng Pali gốc",
+  note: "Giải nghĩa",
+};
+const NOT_IN_EDITION = "Không có trong bản này";
+
+function readerTabs(cat: Catalog, view: ReaderView, here: CatNode | null): string {
+  const current = view.col.id;
+  const leaf = here?.route ?? "";
+  const items = (["new", "vn", "pali", "note"] as const).map((id) => {
+    const dest = editionHref(cat, view, here, id);
+    const selected = current === id;
+    const data = `data-tab="${id}" data-tab-leaf="${esc(leaf)}" data-tab-href="${dest ? `/${esc(dest)}` : ""}"`;
+    if (!dest) {
+      return `<span class="is-missing tabs__tab h-auto min-w-0 self-stretch px-1 text-xs sm:text-sm" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1" title="${NOT_IN_EDITION}" ${data}><span class="flex flex-col py-1 leading-tight">${TAB_LABELS[id]}<small class="text-xs">${NOT_IN_EDITION}</small></span></span>`;
+    }
+    return `<a class="tabs__tab h-auto min-w-0 self-stretch px-1 text-xs sm:text-sm" id="edition-tab-${id}" role="tab" data-selected="${selected}" href="/${esc(dest)}" aria-controls="sutta" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"${selected ? "" : ' aria-disabled="false"'} ${data}>${selected ? '<span class="tabs__indicator"></span>' : ""}<span class="min-w-0 py-1 leading-tight">${TAB_LABELS[id]}</span></a>`;
+  });
+  return `<div class="tabs sticky top-[var(--top-h,3.75rem)] z-20 bg-background py-2"><div class="tabs__list-container w-full"><nav role="tablist" class="edition-tabs tabs__list grid w-full grid-cols-4" aria-label="Phiên bản" data-tab-route="${esc(view.node.route)}" data-tab-leaf="${esc(leaf)}">${items.join("")}</nav></div></div>`;
 }
 
 function readerBody(cat: Catalog, view: ReaderView, fragment: string): string {
   const route = view.node.route;
   const frame = readingFrame(cat, view.col, view.vol, view.node, false);
-  const tabClass = "button button--tertiary h-auto whitespace-normal";
-  const tabs = EDITIONS.map((id) => {
-    const dest = id === view.col.id ? route : parallelEdition(cat, view.node, view.vol.id, id);
-    return dest ? link(dest, EDITION_LABEL[id], tabClass) : "";
-  }).filter(Boolean);
-  tabs.push(link(`note/${route}`, "Giải nghĩa", tabClass));
   const hopClass = "button button--ghost h-auto min-w-0 flex-1 px-3 py-2 leading-snug whitespace-normal wrap-anywhere";
   const hop = (rel: string, h: { href: string; title: string } | undefined, arrow: string) =>
     h
-      ? `<a class="${hopClass}${rel === "next" ? " justify-end text-right" : " justify-start"}" rel="${rel}" href="/${esc(h.href)}">${rel === "prev" ? `${arrow} ${esc(h.title)}` : `${esc(h.title)} ${arrow}`}</a>`
+      ? `<a class="${hopClass}${rel === "next" ? " justify-end text-right" : " justify-start"}" rel="${rel}" href="/${esc(h.href)}">${rel === "prev" ? `${arrow} <span class="min-w-0">${esc(h.title)}</span>` : `<span class="min-w-0">${esc(h.title)}</span> ${arrow}`}</a>`
       : "";
   const lang = view.col.id === "pali" ? ' lang="pi"' : "";
   const heading = /<h1[\s>]/i.test(fragment)
     ? ""
     : `<h1 class="sr-only">${esc(displayTitle(view.node) || view.node.title)}</h1>`;
+  const pali = view.col.id === "pali";
+  const note = `<p class="edition-note alert alert--default mx-auto my-3 block w-full max-w-3xl text-sm"><strong>${esc(EDITION_SHORT[view.col.id] ?? "")}.</strong> ${esc(EDITION_NOTE[view.col.id] ?? "")}</p>`;
+  const tabs = readerTabs(cat, view, frame.currentLeaf);
+  const article = `<article class="paper sutta card card--default w-full px-4 py-6 focus-visible:focus-ring sm:px-10 sm:py-10${pali ? " is-pali" : ""}" id="sutta"${lang}><div class="sutta-body">${heading}${SUTTA_OPEN}${fragment}${SUTTA_CLOSE}</div></article>`;
   return [
-    chrome(),
-    crumbs(cat, route),
-    `<nav class="edition-tabs flex flex-wrap gap-2 px-4 py-3" aria-label="Bản đọc">${tabs.join(" ")}</nav>`,
-    `<p class="edition-note alert alert--default mx-auto my-3 block w-full max-w-3xl text-sm"><strong>${esc(EDITION_SHORT[view.col.id] ?? "")}.</strong> ${esc(EDITION_NOTE[view.col.id] ?? "")}</p>`,
-    `<article class="paper sutta card card--default mx-auto mt-6 mb-8 w-[calc(100%-1rem)] max-w-3xl px-4 py-6 sm:px-10 sm:py-10" id="sutta"${lang}><div class="sutta-body">${heading}${SUTTA_OPEN}${fragment}${SUTTA_CLOSE}</div></article>`,
-    `<nav class="nav-sutta sticky bottom-0 flex items-center justify-between gap-2 border-t bg-surface px-3 py-2">${hop("prev", frame.prev, "←")} <span class="pos hidden shrink-0 text-xs text-muted md:block">${esc(frame.pos)}</span> ${hop("next", frame.next, "→")}</nav>`,
+    `<div class="flex min-h-dvh flex-col bg-background text-foreground">`,
+    chrome(displayTitle(view.node) || view.node.title, true),
+    `<div class="prerender-only">${crumbs(cat, route)}${note}</div>`,
+    `<div class="reader flex flex-1 items-start">`,
+    `<div class="reader-main flex min-w-0 flex-1 flex-col self-stretch">`,
+    `<main class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-2 px-2 pb-6 sm:px-4 md:pb-8">${tabs}${article}</main>`,
+    `<nav class="nav-sutta sticky bottom-0 z-20 flex items-center justify-between gap-2 border-t bg-surface px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">${hop("prev", frame.prev, "←")} <span class="pos hidden shrink-0 text-xs text-muted md:block">${esc(frame.pos)}</span> ${hop("next", frame.next, "→")}</nav>`,
+    `</div>`,
+    `<div class="sticky top-[var(--top-h,3.75rem)] order-first h-[calc(100dvh-var(--top-h,3.75rem))] w-80 shrink-0 max-lg:hidden" aria-hidden="true"></div>`,
+    `</div>`,
+    `</div>`,
   ].join("\n");
 }
 
@@ -211,9 +250,19 @@ function volumeBody(cat: Catalog, view: VolumeView): string {
       return dest ? link(dest, EDITION_LABEL[id], "button button--tertiary h-auto whitespace-normal") : "";
     })
     .filter(Boolean);
+  const extra = `${others.length ? `<nav class="edition-tabs flex flex-wrap items-center gap-2 text-sm" aria-label="Bản khác">${EDITION_LABEL[view.col.id]}: ${others.join(" ")}</nav>` : ""}<p class="edition-note alert alert--default block text-sm">${esc(EDITION_NOTE[view.col.id] ?? "")}</p>`;
+  const search = `<div class="search-field search-field--full-width prerender-js-only"><div class="search-field__group toc-filter h-12"><svg class="search-field__search-icon ms-3 size-4 shrink-0 text-muted" data-slot="search-field-search-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input type="search" class="search-field__input h-full min-w-0" placeholder="Lọc tên kinh trong tập này…" aria-label="Lọc mục lục" /></div></div>`;
   return [
-    chrome(),
-    `<main class="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 pb-16 md:p-8">${crumbs(cat, node.route)}${others.length ? `<nav class="edition-tabs flex flex-wrap items-center gap-2 text-sm" aria-label="Bản khác">${EDITION_LABEL[view.col.id]}: ${others.join(" ")}</nav>` : ""}<p class="edition-note alert alert--default block text-sm">${esc(EDITION_NOTE[view.col.id] ?? "")}</p><header class="[&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-tight [&_h1]:wrap-anywhere md:[&_h1]:text-3xl"><h1>${esc(title)}</h1>${node.pali ? `<p class="pali text-sm text-muted italic">${esc(node.pali)}</p>` : ""}<p class="toc-meta text-sm text-muted">${countLeaves(node)} mục</p></header>${tree(node, true)}</main>`,
+    `<div class="flex min-h-dvh flex-col bg-background text-foreground">`,
+    chrome(view.col.title),
+    `<main class="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 pb-16 md:p-8">`,
+    `<div class="prerender-only">${extra}</div>`,
+    crumbs(cat, node.route),
+    `<header class="[&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-tight [&_h1]:wrap-anywhere md:[&_h1]:text-3xl"><h1>${esc(title)}</h1>${node.pali ? `<p class="pali text-sm text-muted italic">${esc(node.pali)}</p>` : ""}<p class="toc-meta text-sm text-muted">${countLeaves(node)} mục</p></header>`,
+    search,
+    tree(node, true),
+    `</main>`,
+    `</div>`,
   ].join("\n");
 }
 
@@ -226,7 +275,7 @@ function homeBody(cat: Catalog): string {
           .map((vol) => `<li>${link(vol.route, displayTitle(vol) || vol.title, "list-box-item")} <span class="text-xs text-muted">(${countLeaves(vol)} mục)</span></li>`)
           .join("")}</ul></section>`,
     );
-  return `${chrome()}\n<main class="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 md:p-8 [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-tight [&_h1]:wrap-anywhere md:[&_h1]:text-3xl"><h1>${esc(cat.title)}</h1><p class="text-sm text-muted">${esc(cat.subtitle)}</p>${cols.join("")}</main>`;
+  return `<div class="flex min-h-dvh flex-col bg-background text-foreground">${chrome(cat.subtitle)}<main class="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 md:p-8 [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-tight [&_h1]:wrap-anywhere md:[&_h1]:text-3xl"><h1>${esc(cat.title)}</h1><p class="text-sm text-muted">${esc(cat.subtitle)}</p>${cols.join("")}</main></div>`;
 }
 
 /** Pages serves this without the app script, so it only needs the built stylesheet. */

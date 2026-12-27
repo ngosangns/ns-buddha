@@ -466,6 +466,52 @@ class CatalogBuild(unittest.TestCase):
                 # A different collection id/prefix combination still works.
                 self.assertEqual(bw.build_grouped("pali", "Pali", "b", base, root, texts, None)["volumes"][0]["children"][0]["route"].split("/")[0], "pali")
 
+    def test_compact_catalog_keeps_what_the_client_shows(self):
+        catalog = {
+            "title": "T",
+            "subtitle": "S",
+            "collections": [{
+                "id": "new",
+                "title": "AI",
+                "blurb": "b",
+                "volumes": [{
+                    "id": "dn",
+                    "title": "Trường",
+                    "pali": "Dīgha",
+                    "route": "new/dn",
+                    "source": "x.typ",
+                    "leafCount": 1,
+                    "children": [
+                        {"id": "1", "title": "Một", "route": "new/dn/1", "path": "texts/new/dn/1.html"},
+                        {"id": "g", "title": "Nhóm", "route": "new/dn/g", "children": []},
+                    ],
+                }],
+            }],
+        }
+        self.assertEqual(
+            bw.compact_catalog(catalog),
+            {
+                "v": 2,
+                "title": "T",
+                "subtitle": "S",
+                "collections": [{
+                    "id": "new",
+                    "title": "AI",
+                    "blurb": "b",
+                    "volumes": [{
+                        "id": "dn",
+                        "title": "Trường",
+                        "pali": "Dīgha",
+                        "leafCount": 1,
+                        "children": [
+                            {"id": "1", "title": "Một", "path": 1},
+                            {"id": "g", "title": "Nhóm"},
+                        ],
+                    }],
+                }],
+            },
+        )
+
     def test_parse_args_and_main_build_catalog(self):
         import sys
 

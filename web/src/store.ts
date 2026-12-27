@@ -76,10 +76,25 @@ function parsePlace(raw: unknown, fallbackRoute: string): Place | null {
   return place;
 }
 
+let progressRaw: string | null | undefined;
+let progressValue: ProgressStore | null = null;
+
 export function loadProgressStore(): ProgressStore {
+  let raw: string | null;
   try {
-    const raw = localStorage.getItem(PROGRESS_KEY);
-    if (!raw) return emptyProgress();
+    raw = localStorage.getItem(PROGRESS_KEY);
+  } catch {
+    return emptyProgress();
+  }
+  // Every TOC row asks for the saved place and marks; parse only when the stored text changed.
+  if (progressValue && raw === progressRaw) return progressValue;
+  const remember = (value: ProgressStore, stored: string | null = raw): ProgressStore => {
+    progressRaw = stored;
+    progressValue = value;
+    return value;
+  };
+  if (!raw) return remember(emptyProgress());
+  try {
     const parsed = JSON.parse(raw) as unknown;
     if (Array.isArray(parsed)) {
       const places: Record<string, Place> = {};
@@ -91,26 +106,30 @@ export function loadProgressStore(): ProgressStore {
         places[place.route] = place;
       }
       const store = { last, places };
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify(store));
-      return store;
+      const migrated = JSON.stringify(store);
+      localStorage.setItem(PROGRESS_KEY, migrated);
+      return remember(store, migrated);
     }
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return emptyProgress();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return remember(emptyProgress());
     const record = parsed as { last?: unknown; places?: unknown };
-    if (!record.places || typeof record.places !== "object" || Array.isArray(record.places)) return emptyProgress();
+    if (!record.places || typeof record.places !== "object" || Array.isArray(record.places)) return remember(emptyProgress());
     const places: Record<string, Place> = {};
     for (const [key, value] of Object.entries(record.places as Record<string, unknown>)) {
       const place = parsePlace(value, key);
       if (place) places[place.route] = place;
     }
     const last = typeof record.last === "string" && places[record.last] ? record.last : undefined;
-    return { last, places };
+    return remember({ last, places });
   } catch {
-    return emptyProgress();
+    return remember(emptyProgress());
   }
 }
 
 function writeProgress(store: ProgressStore): void {
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(store));
+  const raw = JSON.stringify(store);
+  localStorage.setItem(PROGRESS_KEY, raw);
+  progressRaw = raw;
+  progressValue = store;
 }
 
 export function savePlace(place: Place): void {
@@ -132,30 +151,47 @@ export function mostRecent(): Place | undefined {
   return all[0];
 }
 
+let marksRaw: string | null | undefined;
+let marksValue: Bookmark[] | null = null;
+
 export function loadBookmarks(): Bookmark[] {
+  let raw: string | null;
   try {
-    const raw = localStorage.getItem(MARKS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    const out: Bookmark[] = [];
-    const seen = new Set<string>();
-    for (const row of parsed) {
-      const place = parsePlace(row, "");
-      if (!place || typeof (row as Record<string, unknown>).id !== "string") continue;
-      const id = (row as Record<string, unknown>).id as string;
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      out.push({ ...place, id });
-    }
-    return out;
+    raw = localStorage.getItem(MARKS_KEY);
   } catch {
     return [];
   }
+  if (marksValue && raw === marksRaw) return marksValue;
+  let out: Bookmark[] = [];
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        const seen = new Set<string>();
+        for (const row of parsed) {
+          const place = parsePlace(row, "");
+          if (!place || typeof (row as Record<string, unknown>).id !== "string") continue;
+          const id = (row as Record<string, unknown>).id as string;
+          if (!id || seen.has(id)) continue;
+          seen.add(id);
+          out.push({ ...place, id });
+        }
+      }
+    } catch {
+      out = [];
+    }
+  }
+  marksRaw = raw;
+  marksValue = out;
+  return out;
 }
 
 function writeBookmarks(marks: Bookmark[]): void {
-  localStorage.setItem(MARKS_KEY, JSON.stringify(marks.slice(0, 200)));
+  const kept = marks.slice(0, 200);
+  const raw = JSON.stringify(kept);
+  localStorage.setItem(MARKS_KEY, raw);
+  marksRaw = raw;
+  marksValue = kept;
 }
 
 export function bookmarkId(route: string, para: number): string {

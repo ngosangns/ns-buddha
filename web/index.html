@@ -14,7 +14,13 @@
     <link rel="manifest" href="/site.webmanifest" />
     <title>Thư viện Kinh điển</title>
     <script>
+      // Start the catalog download while the HTML and the module still load.
+      window.__catalogResponse = fetch("/data/catalog.min.json");
+      window.__catalogResponse.catch(function () {});
+    </script>
+    <script>
       // First paint in the reader's own paper, before the app loads.
+      document.documentElement.classList.add("js");
       try {
         var paper = JSON.parse(localStorage.getItem("tvk-settings") || "{}").theme || "paper";
         var mode = paper === "night" ? "dark" : "light";
@@ -27,6 +33,19 @@
   </head>
   <body>
     <div id="app"></div>
+    <script>
+      // A reader page already carries its text; fetch it again in the background
+      // early so the spinner waits on a response that is often already here.
+      (function () {
+        try {
+          var body = document.querySelector("#sutta .sutta-body");
+          if (!body || location.pathname.indexOf("/note/") === 0) return;
+          var wait = fetch(location.pathname).then(function (res) { return res.ok ? res.text() : ""; });
+          wait.catch(function () {});
+          window.__initialPageText = wait;
+        } catch (e) {}
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
