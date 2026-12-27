@@ -14,7 +14,7 @@
     <link rel="manifest" href="/site.webmanifest" />
     <title>Thư viện Kinh điển</title>
     <script>
-      // Start the catalog download while the HTML and the module still load.
+      // Start the catalog download before the CSS, fonts and module load.
       window.__catalogResponse = fetch("/data/catalog.min.json");
       window.__catalogResponse.catch(function () {});
     </script>

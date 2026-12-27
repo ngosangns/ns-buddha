@@ -21,15 +21,21 @@ function escapeHtml(value: string): string {
 loadCatalog()
   .then((catalog) => {
     document.title = catalog.title;
-    root.replaceChildren();
-    render(
-      () => (
-        <AppProvider catalog={catalog}>
-          <App />
-        </AppProvider>
-      ),
-      root,
-    );
+    const mount = () => {
+      root.replaceChildren();
+      render(
+        () => (
+          <AppProvider catalog={catalog}>
+            <App />
+          </AppProvider>
+        ),
+        root,
+      );
+    };
+    // Let the prerendered page paint at least one frame before it is replaced;
+    // its text and layout already match the app, so LCP stays the first paint.
+    if (root.firstElementChild) requestAnimationFrame(() => requestAnimationFrame(mount));
+    else mount();
   })
   .catch((err: Error) => {
     root.innerHTML = `<div class="alert alert--default mx-auto mt-12 max-w-xl" role="alert"><div class="alert__content"><p class="alert__description">${escapeHtml(err.message)} Hãy chạy <code>python3 scripts/build-web.py</code>.</p></div></div>`;
