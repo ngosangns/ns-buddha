@@ -214,9 +214,13 @@ function readerBody(cat: Catalog, view: ReaderView, fragment: string): string {
   const route = view.node.route;
   const frame = readingFrame(cat, view.col, view.vol, view.node, false);
   const hopClass = "button button--ghost h-auto min-w-0 flex-1 px-3 py-2 leading-snug whitespace-normal wrap-anywhere";
-  const hop = (rel: string, h: { href: string; title: string } | undefined, arrow: string) =>
+  // Inline SVG arrows (same path as the app's Lucide icons): a text arrow
+  // character makes browsers fetch the Google Sans Flex symbols and math faces.
+  const arrow = (dir: "prev" | "next") =>
+    `<svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dir === "prev" ? '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>' : '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'}</svg>`;
+  const hop = (rel: string, h: { href: string; title: string } | undefined) =>
     h
-      ? `<a class="${hopClass}${rel === "next" ? " justify-end text-right" : " justify-start"}" rel="${rel}" href="/${esc(h.href)}">${rel === "prev" ? `${arrow} <span class="min-w-0">${esc(h.title)}</span>` : `<span class="min-w-0">${esc(h.title)}</span> ${arrow}`}</a>`
+      ? `<a class="${hopClass}${rel === "next" ? " justify-end text-right" : " justify-start"}" rel="${rel}" href="/${esc(h.href)}">${rel === "prev" ? `${arrow("prev")} <span class="min-w-0">${esc(h.title)}</span>` : `<span class="min-w-0">${esc(h.title)}</span> ${arrow("next")}`}</a>`
       : "";
   const lang = view.col.id === "pali" ? ' lang="pi"' : "";
   const heading = /<h1[\s>]/i.test(fragment)
@@ -233,7 +237,7 @@ function readerBody(cat: Catalog, view: ReaderView, fragment: string): string {
     `<div class="reader flex flex-1 items-start">`,
     `<div class="reader-main flex min-w-0 flex-1 flex-col self-stretch">`,
     `<main class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-2 px-2 pb-6 sm:px-4 md:pb-8">${tabs}${article}</main>`,
-    `<nav class="nav-sutta sticky bottom-0 z-20 flex items-center justify-between gap-2 border-t bg-surface px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">${hop("prev", frame.prev, "←")} <span class="pos hidden shrink-0 text-xs text-muted md:block">${esc(frame.pos)}</span> ${hop("next", frame.next, "→")}</nav>`,
+    `<nav class="nav-sutta sticky bottom-0 z-20 flex items-center justify-between gap-2 border-t bg-surface px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">${hop("prev", frame.prev)} <span class="pos hidden shrink-0 text-xs text-muted md:block">${esc(frame.pos)}</span> ${hop("next", frame.next)}</nav>`,
     `</div>`,
     `<div class="sticky top-[var(--top-h,3.75rem)] order-first h-[calc(100dvh-var(--top-h,3.75rem))] w-80 shrink-0 max-lg:hidden" aria-hidden="true"></div>`,
     `</div>`,
@@ -256,7 +260,7 @@ function volumeBody(cat: Catalog, view: VolumeView): string {
     `<div class="flex min-h-dvh flex-col bg-background text-foreground">`,
     chrome(view.col.title),
     `<main class="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 pb-16 md:p-8">`,
-    `<div class="prerender-only">${extra}</div>`,
+    extra,
     crumbs(cat, node.route),
     `<header class="[&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-tight [&_h1]:wrap-anywhere md:[&_h1]:text-3xl"><h1>${esc(title)}</h1>${node.pali ? `<p class="pali text-sm text-muted italic">${esc(node.pali)}</p>` : ""}<p class="toc-meta text-sm text-muted">${countLeaves(node)} mục</p></header>`,
     search,
