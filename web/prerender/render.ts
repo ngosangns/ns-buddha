@@ -170,7 +170,7 @@ function tree(node: CatNode, root = false): string {
     const label = esc(displayTitle(kid) || kid.title);
     return `<li><a class="list-box-item" href="/${esc(kid.route)}">${label}</a>${tree(kid)}</li>`;
   });
-  const cls = root ? ' class="toc-list card card--default gap-0 p-2" id="toc-list"' : ' class="toc-list ps-3"';
+  const cls = root ? ' class="toc-list card card--default gap-0 p-2"' : ' class="toc-list ps-3"';
   return `<ul${cls}>${items.join("")}</ul>`;
 }
 
